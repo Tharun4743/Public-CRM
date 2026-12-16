@@ -27,6 +27,52 @@ graph TD
 
 ---
 
+## Existing Solutions & Critical Gaps
+
+- **Fragmented Grievance Channels**: Traditional municipal portals rely on isolated web forms or manual phone/email intake, leaving citizens without unified tracking across WhatsApp, email, and web submissions.
+- **No Offline Resilience**: Field reports and citizen submissions fail in low-connectivity areas when portals lack client-side offline queuing and background synchronization.
+- **Manual Triage & Duplicate Overload**: Support teams manually read, categorize, and route incoming tickets, leading to slow response times, misrouted departments, and duplicate tickets for the same civic issue.
+- **Reactive SLA Management**: Without automated SLA state transitions and anomaly detection, overdue grievances and localized infrastructure spikes go unnoticed until escalated manually.
+
+---
+
+## Proposed Solution
+
+`Public-CRM` (`ps-crm`) unifies citizen grievance redressal into an omnichannel, AI-assisted civic platform:
+
+- **Unified Omnichannel & Offline-First Intake**: Combines a multilingual (`en`, `hi`, `ta`) React 19 + Vite PWA backed by an IndexedDB (`idb`) offline queue with automated Twilio WhatsApp webhooks and IMAP email polling (`imapflow`).
+- **Automated AI Triage & Deduplication**: Uses OpenRouter and local Ollama LLM pipelines (`aiService`, `duplicateService`) to classify urgency, score citizen sentiment, recommend target departments, suggest resolution steps, and flag semantic duplicates within a 7-day window.
+- **Proactive SLA & Anomaly Engines**: Runs `node-cron` background workers every 15 minutes for SLA state transitions (`On Track`, `At Risk`, `Breached`) and every hour for statistical infrastructure anomaly detection (`anomalyService`).
+- **Role-Based Portals & Real-Time Updates**: Provides JWT-protected portals for Citizens, Department Officers, and Administrators with Socket.IO room notifications, audit logging, and `jsPDF` complaint receipts.
+
+---
+
+## Technical Approach & System Architecture
+
+The system separates a multilingual, offline-capable React 19 PWA frontend from an Express 4 + Socket.IO 4.8 backend connected to MongoDB (Mongoose 9), scheduled `node-cron` workers, and external AI/messaging services.
+
+```mermaid
+flowchart TD
+    Citizen["Citizen / Officer / Admin (React 19 + Vite PWA)"] -->|"REST & Socket.IO"| API["Express 4 + Socket.IO 4.8 Server"]
+    Citizen -->|"Offline Queue"| IDB["IndexedDB (idb)"]
+    WA["Twilio WhatsApp Webhook"] --> API
+    Email["IMAP Email Polling (imapflow)"] --> API
+    API --> DB[("MongoDB (Mongoose 9)")]
+    API --> AI["AI Triage & Deduplication (OpenRouter / Ollama)"]
+    API --> Cron["node-cron Workers (15m SLA & 1h Anomaly Scan)"]
+    API --> Mail["SMTP Notifications (Nodemailer)"]
+```
+
+---
+
+## Impact
+
+- **Faster Routing & Reduced Backlog**: Automated AI classification, department recommendation, and 7-day semantic duplicate detection cut manual triage overhead for municipal staff.
+- **Zero-Loss Field Reporting**: Offline IndexedDB queuing and multi-channel intake (PWA, WhatsApp, Email) ensure grievances are captured reliably regardless of connectivity.
+- **Accountable SLA Governance**: Automated 15-minute SLA tracking, multi-level escalations, public transparency dashboards, and `jsPDF` receipts improve resolution visibility for both citizens and administrators.
+
+---
+
 ## ✨ Key Features
 
 - **Omnichannel Grievance Intake & Offline PWA Sync**: Citizens can file geotagged complaints with photo evidence through a multilingual (`en`, `hi`, `ta`) React + Vite PWA backed by an IndexedDB (`idb`) offline submission queue, alongside automated complaint intake via Twilio WhatsApp webhooks and IMAP email polling (`imapflow`).
